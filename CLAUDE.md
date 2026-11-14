@@ -39,6 +39,12 @@ See the "Data model" section of `README.md` (Firestore collections `expenses` an
 ## Out of scope
 Besides the defaults of the global CLAUDE.md, there is no extra project-specific restriction at the moment.
 
+## Project-specific rules
+These rules are specific to this repository and prevail over the global rules where they conflict.
+- Claude compiles the project, starts the local API together with the Firestore emulator, runs every verification case itself and commits one verified step at a time straight to `main` (Conventional Commits, in English).
+- Claude **never pushes and never deploys**: `git push`, `gcloud run deploy` and any action on Google Cloud, Render or Neon are done only by Arthur.
+- Test writes (`POST`, `PUT`, `DELETE`) only go to the local API backed by the emulator. Production only ever receives `GET` requests.
+
 ## Infrastructure
 - **Cloud Run** (backend) — `https://home-budget-api-689350097433.southamerica-east1.run.app`, region `southamerica-east1`; environment variables: `GOOGLE_CLOUD_PROJECT` (Firestore project) and `JAVA_TOOL_OPTIONS` (`-XX:MaxRAMPercentage=75`); built by buildpacks (`project.toml`), see [step-16](docs/steps/step-16-cloud-run-deploy.md)
 - **Firestore** (database) — native mode, region `southamerica-east1`; collections `expenses` and `monthly_income`
