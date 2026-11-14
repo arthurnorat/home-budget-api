@@ -91,5 +91,5 @@ reais**.
 
 ## Conexão com o próximo passo
 Com os clientes no Cloud Run, a documentação que ainda descrevia o Render e o Neon foi alinhada (`CLAUDE.md`,
-README e `step-02`), sem um step próprio. A Fase 3 começa no step-18 com a autenticação, que fecha o maior risco
-listado acima.
+README e `step-02`), sem um step próprio. Antes da Fase 3, o [step-18](step-18-error-responses.md) padroniza as
+respostas de erro da API. A Fase 3 começa no step-19 com a autenticação, que fecha o maior risco listado acima.

@@ -33,7 +33,7 @@ See the "Data model" section of `README.md` (Firestore collections `expenses` an
 - Business logic lives only in the services (`ExpenseService`, `MonthlyIncomeService`).
 - Data access only through the repositories (`ExpenseRepository`, `MonthlyIncomeRepository`), built on the Firestore SDK. `FirestoreSupport.await` turns SDK failures into `PersistenceException`.
 - Entities (`Expense`, `MonthlyIncome`) and DTOs (`expense/dto`, `income/dto`) are kept separate: controllers never expose entities in responses.
-- Domain exceptions (e.g. `ExpenseNotFoundException`, `PersistenceException`) are mapped to HTTP responses in a single `GlobalExceptionHandler` (`@RestControllerAdvice`), not handled in each controller.
+- Domain exceptions (e.g. `ExpenseNotFoundException`, `PersistenceException`) and Spring MVC errors are mapped to HTTP responses in a single `GlobalExceptionHandler` (`@RestControllerAdvice`), not handled in each controller. Every error body is an `ApiError` (see "Error responses").
 - Packages are organized by feature (`expense`, `income`), not by layer, with a shared `exception` package.
 
 ## Out of scope
@@ -53,8 +53,8 @@ These rules are specific to this repository and prevail over the global rules wh
 - **cron-job.org** — the keep-warm job was **disabled** (not deleted), see [step-17](docs/steps/step-17-cutover.md)
 
 ## Status
-Current: step-17 done (cutover), with the documentation aligned to the Firestore + Cloud Run architecture and the step documents aligned to the global rules (verification is delivered in the chat, not in `docs/steps/`). The four clients (web, Android, iOS, macOS) call Cloud Run; Firestore started empty, so the Neon data was not migrated.
-Next: Phase 3, authentication (step-18 onwards). Pending after the rollback window: delete Render and Neon (only after the decision on the end of the Google Cloud free trial) and turn on Firestore's delete protection.
+Current: step-18 done (standardized error responses): every error answers with the same JSON body, described in "Error responses" below. The four clients (web, Android, iOS, macOS) call Cloud Run; Firestore started empty, so the Neon data was not migrated. Step-18 is committed but only reaches production on the next deploy.
+Next: Phase 3, authentication (step-19 onwards). Pending after the rollback window: delete Render and Neon (only after the decision on the end of the Google Cloud free trial), turn on Firestore's delete protection and schedule Firestore backups.
 Cancelled: Actuator liveness probe, Postgres on a home server, Neon quota monitoring and time-based ping (reasons in [step-12](docs/steps/step-12-keep-warm-workflow.md)).
 
 ## API Contract
@@ -113,6 +113,45 @@ This file is the source of truth for the API. The web frontend and the native cl
 | `date` | ISO 8601 string | Format `YYYY-MM-DD` |
 | `category` | string enum | `"FIXED"` or `"VARIABLE"` |
 | `createdAt` | ISO 8601 string | UTC timestamp, generated automatically |
+
+### Error responses
+Every error answers with `Content-Type: application/json` and the same body:
+
+```json
+{
+  "status": 422,
+  "code": "VALIDATION_FAILED",
+  "message": "One or more fields are invalid",
+  "errors": { "amount": "must be greater than 0", "description": "must not be blank" }
+}
+```
+
+| Field | Type | Note |
+|-------|------|------|
+| `status` | integer | The HTTP status code, repeated in the body |
+| `code` | string | Stable identifier of the error. **Clients branch on this** (and on the HTTP status) |
+| `message` | string | Human-readable summary in English, for developers. May change; do not parse or show it to users |
+| `errors` | object (string → string) | Always present. Maps a body field or a parameter name (`id`, `month`) to its problem, in English. Empty (`{}`) when the error is not about a specific field |
+
+| Situation | Status | `code` | `errors` |
+|-----------|--------|--------|----------|
+| A body field breaks a rule: `description` blank, `amount` missing or not positive (negative for income), `date` or `category` missing | 422 | `VALIDATION_FAILED` | one entry per invalid field |
+| Body missing, malformed JSON or not a JSON object | 400 | `INVALID_REQUEST_BODY` | empty |
+| A body field has the wrong type: unknown `category`, `date` not a real `YYYY-MM-DD` date, `amount` not an integer (`10.5` and `"abc"` are rejected) | 400 | `INVALID_REQUEST_BODY` | the offending field |
+| `{id}` is not a UUID in `PUT`/`DELETE /expenses/{id}` | 400 | `INVALID_PARAMETER` | `id` |
+| `month` is not a valid `yyyy-MM` month in `/expenses` or `/income` | 400 | `INVALID_PARAMETER` | `month` |
+| Expense id does not exist (`PUT`/`DELETE /expenses/{id}`) | 404 | `EXPENSE_NOT_FOUND` | empty |
+| No endpoint at the path | 404 | `ROUTE_NOT_FOUND` | empty |
+| HTTP method not supported by the path (the `Allow` header lists the supported ones) | 405 | `METHOD_NOT_ALLOWED` | empty |
+| `Accept` header excludes JSON | 406 | `NOT_ACCEPTABLE` | empty |
+| Request `Content-Type` is not `application/json` | 415 | `UNSUPPORTED_MEDIA_TYPE` | empty |
+| Unexpected failure in the API (a bug) | 500 | `INTERNAL_ERROR` | empty |
+| Firestore unavailable or failing | 503 | `DATA_STORE_UNAVAILABLE` | empty |
+
+Notes:
+- Any other error raised by the framework uses the name of its HTTP status as `code` (for example `BAD_REQUEST`), with the same body.
+- `month` is optional: when it is omitted or empty, the API uses the current month by the server clock (UTC in production). Clients should always send it.
+- Two responses do not come from the API code and do not follow this format: a browser request from an origin that is not allowed answers `403` with the plain text `Invalid CORS request`, and a URL with characters the server refuses to parse (for example `[`) answers `400` with an HTML page.
 
 ### CORS
 Currently allowed origins: `http://localhost:4200`, `https://home-budget-web-ten.vercel.app`

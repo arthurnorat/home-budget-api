@@ -43,8 +43,9 @@ public and meant for private use between two known users.
 - Layered REST API: controllers only handle HTTP, business logic lives in
   services, data access goes through repositories built on the Firestore SDK;
   entities and DTOs are kept separate.
-- Domain exceptions are mapped to HTTP responses in a single
-  `@RestControllerAdvice`; a Firestore failure answers `503`.
+- Every error is mapped to an HTTP response in a single
+  `@RestControllerAdvice` and answers with the same JSON body (`status`,
+  `code`, `message`, `errors`); a Firestore failure answers `503`.
 - Code organized by feature package (`expense`, `income`).
 
 ## Data model
@@ -80,7 +81,10 @@ The document id is the month in `yyyy-MM` format, so a month never has two entri
 - `GET /income?month=yyyy-MM` — get the month's income
 - `PUT /income?month=yyyy-MM` — save or update the month's income
 
-Full request/response contract: see the project's `CLAUDE.md`.
+Errors answer with a single JSON format and a stable `code`, for example
+`404` with `EXPENSE_NOT_FOUND` or `422` with `VALIDATION_FAILED`.
+
+Full request/response contract, error responses included: see the project's `CLAUDE.md`.
 
 ## Conventions
 
@@ -132,8 +136,9 @@ pública e de uso privado entre dois usuários conhecidos.
 - API REST em camadas: controllers só lidam com HTTP, lógica de negócio nos
   services, acesso a dados via repositories construídos sobre o SDK do
   Firestore; entidades e DTOs ficam separados.
-- Exceções de domínio são mapeadas para respostas HTTP num único
-  `@RestControllerAdvice`; uma falha do Firestore responde `503`.
+- Todo erro é mapeado para uma resposta HTTP num único
+  `@RestControllerAdvice` e responde com o mesmo corpo JSON (`status`,
+  `code`, `message`, `errors`); uma falha do Firestore responde `503`.
 - Código organizado por feature (`expense`, `income`).
 
 ## Modelo de dados
@@ -169,7 +174,10 @@ O id do documento é o mês no formato `yyyy-MM`, então um mês nunca tem duas 
 - `GET /income?month=yyyy-MM` — busca a entrada do mês
 - `PUT /income?month=yyyy-MM` — salva ou atualiza a entrada do mês
 
-Contrato completo de request/response: ver o `CLAUDE.md` do projeto.
+Os erros respondem num único formato JSON, com um `code` estável, por exemplo
+`404` com `EXPENSE_NOT_FOUND` ou `422` com `VALIDATION_FAILED`.
+
+Contrato completo de request/response, incluindo as respostas de erro: ver o `CLAUDE.md` do projeto.
 
 ## Convenções
 
