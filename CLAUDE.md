@@ -137,7 +137,7 @@ Every error answers with `Content-Type: application/json` and the same body:
 |-----------|--------|--------|----------|
 | A body field breaks a rule: `description` blank, `amount` missing or not positive (negative for income), `date` or `category` missing | 422 | `VALIDATION_FAILED` | one entry per invalid field |
 | Body missing, malformed JSON or not a JSON object | 400 | `INVALID_REQUEST_BODY` | empty |
-| A body field has the wrong type: unknown `category`, `date` not a real `YYYY-MM-DD` date, `amount` not an integer (`10.5` and `"abc"` are rejected) | 400 | `INVALID_REQUEST_BODY` | the offending field |
+| A body field has the wrong type: unknown `category` or a number instead of its name (`0`), `date` not a real `YYYY-MM-DD` date, `amount` not a JSON integer (`10.5`, `"100"` and `"abc"` are rejected) | 400 | `INVALID_REQUEST_BODY` | the offending field |
 | `{id}` is not a UUID in `PUT`/`DELETE /expenses/{id}` | 400 | `INVALID_PARAMETER` | `id` |
 | `month` is missing, empty or not a valid `yyyy-MM` month in `/expenses` or `/income` | 400 | `INVALID_PARAMETER` | `month` |
 | Expense id does not exist (`PUT`/`DELETE /expenses/{id}`) | 404 | `EXPENSE_NOT_FOUND` | empty |

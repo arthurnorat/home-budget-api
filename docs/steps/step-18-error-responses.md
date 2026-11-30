@@ -62,8 +62,17 @@ JSON, achar método para `PATCH`.
 400 para o que não pôde ser lido; 422 para o que foi lido e quebra uma
 regra. `category: "FOOD"` é 400, porque o Jackson nem consegue montar o
 `ExpenseRequest`; `amount: -5` é um inteiro legível que quebra `@Positive`,
-então é 422. `amount: 10.5` é recusado com 400, em vez de virar 10 em
-silêncio.
+então é 422.
+
+### Cada campo só aceita o tipo do contrato
+Por padrão, o Jackson tolera tipos errados: converte `10.5` em 10, perdendo
+centavos; `"100"` (texto) em 100; e `"category": 0` na categoria da posição
+0 do enum, `FIXED`. Esta última é a mais perigosa: se a ordem do enum mudar,
+o mesmo número passa a significar outra categoria. As três tolerâncias foram
+desligadas e respondem 400, porque o contrato diz inteiro e nome de
+categoria. O custo é pequeno: os quatro clientes já enviam o tipo certo.
+Número enviado em `description` continua aceito, porque virar texto não perde
+informação.
 
 ### `month` passa a ser obrigatório
 | Opção | Oferece | Custa |
@@ -127,7 +136,11 @@ copie a mensagem da exceção, que traz nomes de classes internas.
 ### `application.properties`
 `spring.web.locale=en` com `spring.web.locale-resolver=fixed` fixa o idioma
 das mensagens. `spring.jackson.deserialization.accept-float-as-int=false`
-faz um decimal num campo inteiro ser erro.
+faz um decimal num campo inteiro ser erro;
+`spring.jackson.mapper.allow-coercion-of-scalars=false` faz o mesmo com um
+número escrito como texto; e
+`spring.jackson.deserialization.fail-on-numbers-for-enums=true` recusa a
+posição numérica de um enum.
 
 ## Conexão com a próxima etapa
 A autenticação começa no step-19 e traz os erros 401 e 403, que viram mais
