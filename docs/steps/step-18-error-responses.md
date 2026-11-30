@@ -84,6 +84,26 @@ Obrigatório vence porque os quatro clientes já enviam `month`: ninguém
 quebra, e a armadilha do fuso deixa de existir. Sem o parâmetro, ou com ele
 vazio, a API responde 400 com `INVALID_PARAMETER` e `errors.month`.
 
+### Erros que nascem antes do Spring MVC
+Duas respostas não passam pelo `@RestControllerAdvice`, porque são geradas
+antes dele:
+
+| Erro | Quem gera | Status |
+|---|---|---|
+| Origem ou método recusado pelo CORS | O `CorsProcessor` do Spring, chamado pelo *handler mapping* antes do controller | 403 |
+| URL que não pode ser lida (`[`, `%zz`) | O Tomcat, que lê a requisição antes de entregá-la ao Spring | 400 |
+
+| Opção | Oferece | Custa |
+|---|---|---|
+| Aceitar e documentar | Nenhum código | Dois formatos a mais no contrato (texto puro e HTML) |
+| **Trocar só quem escreve o corpo** | O status continua o do Spring e o do Tomcat; só o corpo vira `ApiError` | Duas classes que conversam com o interior do Spring e do Tomcat |
+| Um filtro de CORS próprio | Controle total | Reescrever uma regra de segurança que o Spring já faz bem |
+
+Trocar só quem escreve vence: o formato fica único sem mexer na decisão de
+recusar, que continua do Spring e do Tomcat. O navegador esconde do
+JavaScript o corpo de uma recusa de CORS, então o app web não ganha nada
+com ele; o ganho é para quem chama a API por outras ferramentas.
+
 ### Mensagens sempre em inglês
 As mensagens do Bean Validation seguiam o `Accept-Language` e o idioma do
 servidor, então a mesma requisição respondia em português numa máquina e em
@@ -141,6 +161,29 @@ faz um decimal num campo inteiro ser erro;
 número escrito como texto; e
 `spring.jackson.deserialization.fail-on-numbers-for-enums=true` recusa a
 posição numérica de um enum.
+
+### `exception/JsonCorsProcessor.java`
+Estende o `DefaultCorsProcessor`, a classe do Spring que decide se uma
+requisição de outra origem passa. Só o método `rejectRequest`, que escreve a
+recusa, é sobrescrito: a decisão continua a do Spring, com o mesmo 403.
+
+### `exception/JsonErrorReportValve.java`
+No Tomcat, uma **valve** é uma peça que intercepta cada requisição na
+entrada e na saída do servidor. A `ErrorReportValve` padrão escreve a página
+HTML de erro; esta subclasse sobrescreve `report` para escrever um
+`ApiError` com o nome do status como `code` (`BAD_REQUEST`). É o Tomcat
+quem cria a valve, não o Spring, por isso ela usa um `ObjectMapper` próprio.
+
+### `exception/ErrorResponseConfig.java`
+Instala as duas peças:
+- Um **`BeanPostProcessor`**: um objeto que o Spring chama para cada bean
+  criado, antes de entregá-lo. Ele troca o `CorsProcessor` de todo
+  `AbstractHandlerMapping`, inclusive o que atende rotas inexistentes. O
+  método é `static` porque precisa existir antes dos beans que processa.
+- Um **`WebServerFactoryCustomizer`**: ajusta o Tomcat embutido antes de ele
+  subir. Remove a `ErrorReportValve` que o Spring Boot já tinha posto e põe
+  a nova. Também a registra no `Host`, que é o componente do Tomcat dono
+  dessas valves, para que ele não acrescente a padrão de novo ao iniciar.
 
 ## Conexão com a próxima etapa
 A autenticação começa no step-19 e traz os erros 401 e 403, que viram mais

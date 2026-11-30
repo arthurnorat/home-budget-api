@@ -33,7 +33,7 @@ See the "Data model" section of `README.md` (Firestore collections `expenses` an
 - Business logic lives only in the services (`ExpenseService`, `MonthlyIncomeService`).
 - Data access only through the repositories (`ExpenseRepository`, `MonthlyIncomeRepository`), built on the Firestore SDK. `FirestoreSupport.await` turns SDK failures into `PersistenceException`.
 - Entities (`Expense`, `MonthlyIncome`) and DTOs (`expense/dto`, `income/dto`) are kept separate: controllers never expose entities in responses.
-- Domain exceptions (e.g. `ExpenseNotFoundException`, `PersistenceException`) and Spring MVC errors are mapped to HTTP responses in a single `GlobalExceptionHandler` (`@RestControllerAdvice`), not handled in each controller. Every error body is an `ApiError` (see "Error responses").
+- Domain exceptions (e.g. `ExpenseNotFoundException`, `PersistenceException`) and Spring MVC errors are mapped to HTTP responses in a single `GlobalExceptionHandler` (`@RestControllerAdvice`), not handled in each controller. Errors raised before Spring MVC runs (CORS rejection, URLs Tomcat cannot parse) are written by `JsonCorsProcessor` and `JsonErrorReportValve`, registered in `ErrorResponseConfig`. Every error body is an `ApiError` (see "Error responses").
 - Packages are organized by feature (`expense`, `income`), not by layer, with a shared `exception` package.
 
 ## Out of scope
@@ -145,13 +145,15 @@ Every error answers with `Content-Type: application/json` and the same body:
 | HTTP method not supported by the path (the `Allow` header lists the supported ones) | 405 | `METHOD_NOT_ALLOWED` | empty |
 | `Accept` header excludes JSON | 406 | `NOT_ACCEPTABLE` | empty |
 | Request `Content-Type` is not `application/json` | 415 | `UNSUPPORTED_MEDIA_TYPE` | empty |
+| Browser request from an origin that is not allowed, or a preflight asking for a method or header that is not allowed (see "CORS") | 403 | `CORS_REQUEST_REJECTED` | empty |
+| URL the server cannot parse (for example an unencoded `[` or an invalid `%` escape) | 400 | `BAD_REQUEST` | empty |
 | Unexpected failure in the API (a bug) | 500 | `INTERNAL_ERROR` | empty |
 | Firestore unavailable or failing | 503 | `DATA_STORE_UNAVAILABLE` | empty |
 
 Notes:
 - Any other error raised by the framework uses the name of its HTTP status as `code` (for example `BAD_REQUEST`), with the same body.
 - `month` is required in every `/expenses` listing and every `/income` call: the API never guesses the month from the server clock.
-- Two responses do not come from the API code and do not follow this format: a browser request from an origin that is not allowed answers `403` with the plain text `Invalid CORS request`, and a URL with characters the server refuses to parse (for example `[`) answers `400` with an HTML page.
+- Browsers hide the body of a CORS rejection from JavaScript, so the web client only sees a network error; the body helps when calling the API with other tools.
 
 ### CORS
 Currently allowed origins: `http://localhost:4200`, `https://home-budget-web-ten.vercel.app`

@@ -43,9 +43,10 @@ public and meant for private use between two known users.
 - Layered REST API: controllers only handle HTTP, business logic lives in
   services, data access goes through repositories built on the Firestore SDK;
   entities and DTOs are kept separate.
-- Every error is mapped to an HTTP response in a single
-  `@RestControllerAdvice` and answers with the same JSON body (`status`,
-  `code`, `message`, `errors`); a Firestore failure answers `503`.
+- Every error answers with the same JSON body (`status`, `code`,
+  `message`, `errors`), including CORS rejections and URLs the server cannot
+  parse; most are mapped in a single `@RestControllerAdvice`, and a Firestore
+  failure answers `503`.
 - Code organized by feature package (`expense`, `income`).
 
 ## Data model
@@ -136,9 +137,10 @@ pública e de uso privado entre dois usuários conhecidos.
 - API REST em camadas: controllers só lidam com HTTP, lógica de negócio nos
   services, acesso a dados via repositories construídos sobre o SDK do
   Firestore; entidades e DTOs ficam separados.
-- Todo erro é mapeado para uma resposta HTTP num único
-  `@RestControllerAdvice` e responde com o mesmo corpo JSON (`status`,
-  `code`, `message`, `errors`); uma falha do Firestore responde `503`.
+- Todo erro responde com o mesmo corpo JSON (`status`, `code`, `message`,
+  `errors`), inclusive recusas de CORS e URLs que o servidor não consegue
+  ler; a maioria é mapeada num único `@RestControllerAdvice`, e uma falha do
+  Firestore responde `503`.
 - Código organizado por feature (`expense`, `income`).
 
 ## Modelo de dados
