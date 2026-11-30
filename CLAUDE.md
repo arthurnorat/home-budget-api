@@ -53,7 +53,7 @@ These rules are specific to this repository and prevail over the global rules wh
 - **cron-job.org** — the keep-warm job was **disabled** (not deleted), see [step-17](docs/steps/step-17-cutover.md)
 
 ## Status
-Current: step-18 done (standardized error responses): every error answers with the same JSON body, described in "Error responses" below. The four clients (web, Android, iOS, macOS) call Cloud Run; Firestore started empty, so the Neon data was not migrated. Step-18 is committed but only reaches production on the next deploy.
+Current: step-18 done (standardized error responses): every error answers with the same JSON body, described in "Error responses" below. The four clients (web, Android, iOS, macOS) call Cloud Run; Firestore started empty, so the Neon data was not migrated. Step-18 is deployed (Cloud Run revision `home-budget-api-00002-7lg`).
 Next: Phase 3, authentication (step-19 onwards). Pending after the rollback window: delete Render and Neon (only after the decision on the end of the Google Cloud free trial), turn on Firestore's delete protection and schedule Firestore backups.
 Cancelled: Actuator liveness probe, Postgres on a home server, Neon quota monitoring and time-based ping (reasons in [step-12](docs/steps/step-12-keep-warm-workflow.md)).
 
