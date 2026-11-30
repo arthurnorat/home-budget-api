@@ -29,15 +29,10 @@ import java.util.TreeMap;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
-// Turns every failure into the same JSON body (ApiError).
-// The base class already knows which HTTP status each Spring MVC exception deserves (400, 405, 415...);
-// this class keeps those statuses and only replaces the body, besides mapping the domain exceptions.
 @RestControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
-
-    // ---- Domain exceptions ----
 
     @ExceptionHandler(ExpenseNotFoundException.class)
     public ResponseEntity<ApiError> handleExpenseNotFound(ExpenseNotFoundException ex) {
@@ -50,20 +45,17 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return respond(ApiError.of(HttpStatus.SERVICE_UNAVAILABLE, "DATA_STORE_UNAVAILABLE", "Data store unavailable"));
     }
 
-    // Anything nobody else handled is a bug: log the details, answer without them
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiError> handleUnexpected(Exception ex) {
         log.error("Unexpected error", ex);
         return respond(ApiError.of(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", "Unexpected server error"));
     }
 
-    // ---- Spring MVC exceptions that deserve more detail than the fallback ----
-
-    // A field broke a Bean Validation rule (@NotBlank, @Positive...). Spring would answer 400; the API uses 422
+    // Spring would answer 400; the API has always used 422 for validation
     @Override
     protected ResponseEntity<Object> handleMethodArgumentNotValid(
             MethodArgumentNotValidException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
-        // TreeMap keeps the fields in alphabetical order, so the same request always gets the same body
+        // Sorted, so the same request always gets the same body
         Map<String, String> errors = new TreeMap<>();
         for (FieldError error : ex.getBindingResult().getFieldErrors()) {
             errors.merge(error.getField(), String.valueOf(error.getDefaultMessage()), (a, b) -> a + "; " + b);
@@ -73,14 +65,12 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return handleExceptionInternal(ex, body, headers, HttpStatus.UNPROCESSABLE_ENTITY, request);
     }
 
-    // The body could not be turned into the request DTO: missing, malformed JSON, or a value of the wrong type
     @Override
     protected ResponseEntity<Object> handleHttpMessageNotReadable(
             HttpMessageNotReadableException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         ApiError body = ApiError.of(HttpStatus.BAD_REQUEST, "INVALID_REQUEST_BODY",
                 "Request body is missing or malformed");
 
-        // When Jackson knows which field has the wrong type, name it
         if (ex.getCause() instanceof MismatchedInputException mismatch && !mismatch.getPath().isEmpty()) {
             String field = mismatch.getPath().stream()
                     .map(JsonMappingException.Reference::getFieldName)
@@ -95,7 +85,6 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return handleExceptionInternal(ex, body, headers, HttpStatus.BAD_REQUEST, request);
     }
 
-    // A path variable or query parameter could not be converted: an id that is not a UUID, a month that is not yyyy-MM
     @Override
     protected ResponseEntity<Object> handleTypeMismatch(
             TypeMismatchException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
@@ -107,15 +96,13 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return handleExceptionInternal(ex, body, headers, HttpStatus.BAD_REQUEST, request);
     }
 
-    // No controller answers this path. The code tells it apart from EXPENSE_NOT_FOUND, which is also a 404
+    // Its own code, so clients can tell it apart from EXPENSE_NOT_FOUND
     @Override
     protected ResponseEntity<Object> handleNoResourceFoundException(
             NoResourceFoundException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         ApiError body = ApiError.of(HttpStatus.NOT_FOUND, "ROUTE_NOT_FOUND", "No endpoint at this path");
         return handleExceptionInternal(ex, body, headers, HttpStatus.NOT_FOUND, request);
     }
-
-    // ---- Fallback: every exception handled by the base class ends up here ----
 
     @Override
     protected ResponseEntity<Object> handleExceptionInternal(
@@ -124,10 +111,10 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         if (status.is5xxServerError()) {
             log.error("Request failed with status {}", status.value(), ex);
         }
-        // The base class would send a Problem Details body; replace it unless a method above already built ours
+        // The base class would send a Problem Details body
         ApiError error = body instanceof ApiError apiError ? apiError : ApiError.of(status);
 
-        // Keep the headers Spring prepared (for example Allow on a 405) and always answer in JSON
+        // Copy Spring's headers to keep Allow on a 405
         HttpHeaders responseHeaders = new HttpHeaders();
         responseHeaders.putAll(headers);
         responseHeaders.setContentType(MediaType.APPLICATION_JSON);
@@ -138,7 +125,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return ResponseEntity.status(error.status()).contentType(MediaType.APPLICATION_JSON).body(error);
     }
 
-    // Describes what was expected without echoing internal class names or parser messages
+    // Never echo the exception message: it names internal classes
     private static String describeExpected(Class<?> type) {
         if (type == null) {
             return "has an invalid value";

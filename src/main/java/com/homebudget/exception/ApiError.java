@@ -4,10 +4,7 @@ import org.springframework.http.HttpStatus;
 
 import java.util.Map;
 
-// The single body of every error response of the API.
-// `code` is the stable identifier clients branch on; `message` and the texts inside `errors` are meant for
-// developers and may change. `errors` maps a field or parameter name to its problem and is empty when the
-// error is not about a specific field.
+// Clients branch on `code`; `message` may change. `errors` is empty when the error is not about a field.
 public record ApiError(
         int status,
         String code,
@@ -22,7 +19,7 @@ public record ApiError(
         return new ApiError(status.value(), code, message, errors);
     }
 
-    // Fallback for errors raised by the framework itself: the code is the name of the HTTP status
+    // The status name doubles as the code, e.g. METHOD_NOT_ALLOWED
     public static ApiError of(HttpStatus status) {
         return of(status, status.name(), status.getReasonPhrase());
     }
