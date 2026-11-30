@@ -75,7 +75,7 @@ The document id is the month in `yyyy-MM` format, so a month never has two entri
 ## API
 
 - `POST /expenses` — create an expense
-- `GET /expenses?month=yyyy-MM` — list expenses for a month (defaults to the current month)
+- `GET /expenses?month=yyyy-MM` — list expenses for a month (`month` is required)
 - `PUT /expenses/{id}` — update an expense
 - `DELETE /expenses/{id}` — delete an expense
 - `GET /income?month=yyyy-MM` — get the month's income
@@ -168,7 +168,7 @@ O id do documento é o mês no formato `yyyy-MM`, então um mês nunca tem duas 
 ## API
 
 - `POST /expenses` — cria um gasto
-- `GET /expenses?month=yyyy-MM` — lista os gastos do mês (padrão: mês atual)
+- `GET /expenses?month=yyyy-MM` — lista os gastos do mês (`month` é obrigatório)
 - `PUT /expenses/{id}` — atualiza um gasto
 - `DELETE /expenses/{id}` — remove um gasto
 - `GET /income?month=yyyy-MM` — busca a entrada do mês

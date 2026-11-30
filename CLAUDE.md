@@ -139,7 +139,7 @@ Every error answers with `Content-Type: application/json` and the same body:
 | Body missing, malformed JSON or not a JSON object | 400 | `INVALID_REQUEST_BODY` | empty |
 | A body field has the wrong type: unknown `category`, `date` not a real `YYYY-MM-DD` date, `amount` not an integer (`10.5` and `"abc"` are rejected) | 400 | `INVALID_REQUEST_BODY` | the offending field |
 | `{id}` is not a UUID in `PUT`/`DELETE /expenses/{id}` | 400 | `INVALID_PARAMETER` | `id` |
-| `month` is not a valid `yyyy-MM` month in `/expenses` or `/income` | 400 | `INVALID_PARAMETER` | `month` |
+| `month` is missing, empty or not a valid `yyyy-MM` month in `/expenses` or `/income` | 400 | `INVALID_PARAMETER` | `month` |
 | Expense id does not exist (`PUT`/`DELETE /expenses/{id}`) | 404 | `EXPENSE_NOT_FOUND` | empty |
 | No endpoint at the path | 404 | `ROUTE_NOT_FOUND` | empty |
 | HTTP method not supported by the path (the `Allow` header lists the supported ones) | 405 | `METHOD_NOT_ALLOWED` | empty |
@@ -150,7 +150,7 @@ Every error answers with `Content-Type: application/json` and the same body:
 
 Notes:
 - Any other error raised by the framework uses the name of its HTTP status as `code` (for example `BAD_REQUEST`), with the same body.
-- `month` is optional: when it is omitted or empty, the API uses the current month by the server clock (UTC in production). Clients should always send it.
+- `month` is required in every `/expenses` listing and every `/income` call: the API never guesses the month from the server clock.
 - Two responses do not come from the API code and do not follow this format: a browser request from an origin that is not allowed answers `403` with the plain text `Invalid CORS request`, and a URL with characters the server refuses to parse (for example `[`) answers `400` with an HTML page.
 
 ### CORS

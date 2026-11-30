@@ -65,12 +65,15 @@ regra. `category: "FOOD"` é 400, porque o Jackson nem consegue montar o
 então é 422. `amount: 10.5` é recusado com 400, em vez de virar 10 em
 silêncio.
 
-### `month` continua opcional
-Sem `month`, a API usa o mês atual, como antes. Exigir o parâmetro seria mais
-seguro, porque o relógio do Cloud Run está em UTC e, entre 21h e meia-noite
-do último dia do mês, o "mês atual" do servidor já é o seguinte. Mas isso
-mudaria um status que hoje funciona; os quatro clientes sempre enviam
-`month`.
+### `month` passa a ser obrigatório
+| Opção | Oferece | Custa |
+|---|---|---|
+| Opcional, usando o mês atual | Nenhum contrato muda | O "mês atual" é o do relógio do servidor, em UTC no Cloud Run: entre 21h e meia-noite do último dia do mês, em Brasília, ele já é o mês seguinte, e o cliente mostra o mês errado sem aviso |
+| **Obrigatório** | O mês é sempre o do usuário; quem esquecer o parâmetro descobre na hora, com 400 | Muda o contrato |
+
+Obrigatório vence porque os quatro clientes já enviam `month`: ninguém
+quebra, e a armadilha do fuso deixa de existir. Sem o parâmetro, ou com ele
+vazio, a API responde 400 com `INVALID_PARAMETER` e `errors.month`.
 
 ### Mensagens sempre em inglês
 As mensagens do Bean Validation seguiam o `Accept-Language` e o idioma do
@@ -99,8 +102,8 @@ A classe tem três grupos de métodos:
    responde 500. Esse último registra o stack trace no log e não manda
    detalhes ao cliente. O Spring sempre escolhe o handler mais específico.
 2. **Erros do Spring com detalhe**, sobrescrevendo métodos da classe base:
-   validação (422), corpo ilegível, parâmetro não convertido e rota
-   inexistente. O corpo ilegível usa **pattern matching** de `instanceof`
+   validação (422), corpo ilegível, parâmetro ausente ou não convertido e
+   rota inexistente. O corpo ilegível usa **pattern matching** de `instanceof`
    para achar o campo culpado: `ex.getCause() instanceof
    MismatchedInputException mismatch` testa o tipo e já declara a variável
    convertida.

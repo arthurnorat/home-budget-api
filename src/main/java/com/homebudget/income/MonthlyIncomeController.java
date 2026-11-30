@@ -19,19 +19,15 @@ public class MonthlyIncomeController {
     }
 
     @GetMapping
-    public IncomeResponse get(
-            @RequestParam(required = false)
-            @DateTimeFormat(pattern = "yyyy-MM") YearMonth month
-    ) {
-        return service.get(month != null ? month : YearMonth.now());
+    public IncomeResponse get(@RequestParam @DateTimeFormat(pattern = "yyyy-MM") YearMonth month) {
+        return service.get(month);
     }
 
     @PutMapping
     public IncomeResponse save(
-            @RequestParam(required = false)
-            @DateTimeFormat(pattern = "yyyy-MM") YearMonth month,
+            @RequestParam @DateTimeFormat(pattern = "yyyy-MM") YearMonth month,
             @RequestBody @Valid IncomeRequest request
     ) {
-        return service.save(month != null ? month : YearMonth.now(), request.amount());
+        return service.save(month, request.amount());
     }
 }

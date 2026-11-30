@@ -28,11 +28,8 @@ public class ExpenseController {
     }
 
     @GetMapping
-    public List<ExpenseResponse> list(
-            @RequestParam(required = false)
-            @DateTimeFormat(pattern = "yyyy-MM") YearMonth month
-    ) {
-        return service.listByMonth(month != null ? month : YearMonth.now());
+    public List<ExpenseResponse> list(@RequestParam @DateTimeFormat(pattern = "yyyy-MM") YearMonth month) {
+        return service.listByMonth(month);
     }
 
     @PutMapping("/{id}")
